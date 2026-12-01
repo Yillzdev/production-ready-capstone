@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Responsive Internship Board</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <header class="site-header">
+    <h1>Internship Board</h1>
+    <p>Find an internship that fits your skills.</p>
+  </header>
+
+  <main>
+    <section class="filters" aria-labelledby="filters-heading">
+      <h2 id="filters-heading" class="visually-hidden">Search and filter</h2>
+
+      <form id="filter-form" role="search" novalidate>
+        <div class="field">
+          <label for="search">Search by title, skill or location</label>
+          <input type="search" id="search" name="search" placeholder="e.g. SQL, Pune, Frontend">
+        </div>
+
+        <div class="field">
+          <label for="domain">Domain</label>
+          <select id="domain" name="domain">
+            <option value="all">All domains</option>
+          </select>
+        </div>
+
+        <button type="reset" id="reset-btn">Clear filters</button>
+      </form>
+    </section>
+
+    <section id="results" aria-labelledby="results-heading" tabindex="-1">
+      <h2 id="results-heading">Available internships</h2>
+      <p id="result-count" aria-live="polite"></p>
+
+      <div id="message" role="status" hidden></div>
+
+      <ul id="internship-list" class="card-grid"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built for Edvyro Task 02</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
