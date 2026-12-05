@@ -40,8 +40,44 @@
       <p id="result-count" aria-live="polite"></p>
 
       <div id="message" role="status" hidden></div>
+      <button type="button" id="retry-load" hidden>Try loading again</button>
 
       <ul id="internship-list" class="card-grid"></ul>
+    </section>
+
+    <section class="application-section" id="apply" aria-labelledby="application-heading">
+      <h2 id="application-heading">Apply for an internship</h2>
+      <p>Your application is checked by the server before it is saved.</p>
+
+      <form id="application-form">
+        <div class="field">
+          <label for="application-internship">Internship</label>
+          <select id="application-internship" name="internshipId" required>
+            <option value="">Choose an internship</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="applicant-name">Full name</label>
+          <input id="applicant-name" name="name" type="text" autocomplete="name"
+            minlength="2" maxlength="100" required>
+        </div>
+
+        <div class="field">
+          <label for="applicant-email">Email address</label>
+          <input id="applicant-email" name="email" type="email" autocomplete="email"
+            maxlength="254" required>
+        </div>
+
+        <div class="field">
+          <label for="cover-letter">Why are you a good fit?</label>
+          <textarea id="cover-letter" name="coverLetter" rows="5"
+            minlength="20" maxlength="2000" required></textarea>
+        </div>
+
+        <button type="submit" id="submit-application">Submit application</button>
+        <p id="application-message" role="status" aria-live="polite" hidden></p>
+      </form>
     </section>
   </main>
 

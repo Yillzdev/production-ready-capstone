@@ -11,6 +11,45 @@
   --radius: 14px;
 }
 
+.application-section {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.application-section > p {
+  color: var(--muted);
+}
+
+#application-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+}
+
+textarea {
+  resize: vertical;
+}
+
+#application-message {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+#application-message.error {
+  color: var(--error-text);
+  background: var(--error-bg);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 *,
 *::before,
 *::after {
@@ -105,6 +144,7 @@ label {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
   padding: 0.7rem 0.9rem;

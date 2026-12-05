@@ -1,17 +1,38 @@
 const express = require("express");
 const path = require("path");
 const { DatabaseSync } = require("node:sqlite");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const databasePath = path.join(__dirname, "internships.db");
+const databasePath = process.env.DATABASE_PATH || path.join(__dirname, "internships.db");
 const db = new DatabaseSync(databasePath);
 
-app.use(express.json());
-app.use(express.static(__dirname));
+app.use(helmet());
+app.use(express.json({ limit: "10kb", strict: false }));
 app.use((req, res, next) => {
   req.body ??= {};
   next();
+});
+
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/style.css", (req, res) => res.sendFile(path.join(__dirname, "style.css")));
+app.get("/script.js", (req, res) => res.sendFile(path.join(__dirname, "script.js")));
+
+db.exec("PRAGMA foreign_keys = ON");
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (req, res) => errorResponse(
+    res,
+    429,
+    "RATE_LIMITED",
+    "Too many API requests. Please try again later."
+  )
 });
 
 db.exec(`
@@ -23,6 +44,17 @@ db.exec(`
     location TEXT NOT NULL,
     skills TEXT NOT NULL,
     openings INTEGER NOT NULL
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS applications (
+    id INTEGER PRIMARY KEY,
+    internship_id TEXT NOT NULL,
+    applicant_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    cover_letter TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )
 `);
 
@@ -53,6 +85,8 @@ function errorResponse(res, status, code, message, details) {
   if (details) body.error.details = details;
   return res.status(status).json(body);
 }
+
+app.use("/api", apiLimiter);
 
 function validateInternship(body = {}, { partial = false } = {}) {
   const fields = ["title", "domain", "mode", "location", "skills", "openings"];
@@ -118,6 +152,56 @@ app.get("/api/internships", (req, res) => {
     total,
     totalPages: Math.ceil(total / limit)
   });
+});
+
+app.post("/api/applications", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (req, res) => errorResponse(
+    res,
+    429,
+    "RATE_LIMITED",
+    "Too many applications submitted. Please try again later."
+  )
+}), (req, res) => {
+  const body = req.body;
+  const details = {};
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const coverLetter = typeof body?.coverLetter === "string" ? body.coverLetter.trim() : "";
+  const internshipId = typeof body?.internshipId === "string" ? body.internshipId.trim() : "";
+
+  if (!internshipId) details.internshipId = "Choose an internship";
+  if (name.length < 2 || name.length > 100) {
+    details.name = "Must be between 2 and 100 characters";
+  }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    details.email = "Enter a valid email address";
+  }
+  if (coverLetter.length < 20 || coverLetter.length > 2000) {
+    details.coverLetter = "Must be between 20 and 2000 characters";
+  }
+  if (Object.keys(details).length > 0) {
+    return errorResponse(res, 400, "VALIDATION_ERROR", "Invalid application data", details);
+  }
+
+  const internship = db.prepare(
+    "SELECT id, openings FROM internships WHERE id = ?"
+  ).get(internshipId);
+  if (!internship) {
+    return errorResponse(res, 404, "NOT_FOUND", "Internship not found");
+  }
+  if (internship.openings === 0) {
+    return errorResponse(res, 409, "NO_OPENINGS", "This internship is no longer accepting applications");
+  }
+
+  const result = db.prepare(
+    "INSERT INTO applications (internship_id, applicant_name, email, cover_letter) VALUES (?, ?, ?, ?)"
+  ).run(internshipId, name, email, coverLetter);
+
+  res.status(201).json({ data: { id: Number(result.lastInsertRowid) } });
 });
 
 app.get("/api/internships/:id", (req, res) => {
@@ -249,6 +333,22 @@ app.use((req, res) => {
   errorResponse(res, 404, "NOT_FOUND", "Route not found");
 });
 
-app.listen(port, () => {
-  console.log(`Internship API running at http://localhost:${port}`);
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.parse.failed") {
+    return errorResponse(res, 400, "INVALID_JSON", "Request body must be valid JSON");
+  }
+  if (error.type === "entity.too.large") {
+    return errorResponse(res, 413, "PAYLOAD_TOO_LARGE", "Request body is too large");
+  }
+  console.error("Request failed:", error);
+  return errorResponse(res, 500, "INTERNAL_ERROR", "An unexpected server error occurred");
 });
+
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Internship API running at http://localhost:${port}`);
+  });
+}
+
+module.exports = { app, db };
