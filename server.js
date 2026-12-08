@@ -20,6 +20,19 @@ app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/style.css", (req, res) => res.sendFile(path.join(__dirname, "style.css")));
 app.get("/script.js", (req, res) => res.sendFile(path.join(__dirname, "script.js")));
 
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", service: "responsive-internship-board" });
+});
+
+app.get("/api/ready", (req, res) => {
+  try {
+    db.prepare("SELECT 1").get();
+    res.json({ status: "ready", database: "ok" });
+  } catch (error) {
+    errorResponse(res, 503, "NOT_READY", "Database is unavailable");
+  }
+});
+
 db.exec("PRAGMA foreign_keys = ON");
 
 const apiLimiter = rateLimit({
@@ -197,11 +210,28 @@ app.post("/api/applications", rateLimit({
     return errorResponse(res, 409, "NO_OPENINGS", "This internship is no longer accepting applications");
   }
 
-  const result = db.prepare(
-    "INSERT INTO applications (internship_id, applicant_name, email, cover_letter) VALUES (?, ?, ?, ?)"
-  ).run(internshipId, name, email, coverLetter);
+  let applicationId;
+  db.exec("BEGIN");
+  try {
+    const reservation = db.prepare(
+      "UPDATE internships SET openings = openings - 1 WHERE id = ? AND openings > 0"
+    ).run(internshipId);
+    if (reservation.changes === 0) {
+      db.exec("ROLLBACK");
+      return errorResponse(res, 409, "NO_OPENINGS", "This internship is no longer accepting applications");
+    }
 
-  res.status(201).json({ data: { id: Number(result.lastInsertRowid) } });
+    const result = db.prepare(
+      "INSERT INTO applications (internship_id, applicant_name, email, cover_letter) VALUES (?, ?, ?, ?)"
+    ).run(internshipId, name, email, coverLetter);
+    applicationId = Number(result.lastInsertRowid);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+
+  res.status(201).json({ data: { id: applicationId } });
 });
 
 app.get("/api/internships/:id", (req, res) => {

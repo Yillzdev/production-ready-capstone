@@ -62,8 +62,16 @@ curl -Method Post http://localhost:3000/api/internships `
 - Helmet sets security response headers.
 - API requests are limited to 100 per 15 minutes; application submissions are limited to 5 per 15 minutes per client. The limiter uses in-memory storage, suitable for this single-process demo but not a multi-instance deployment.
 - JSON request bodies are limited to 10 KB. Database statements use parameterized queries.
+- Application submission and opening reservation use one SQLite transaction.
 - Internship create/update/delete endpoints do not yet have admin authentication; do not expose them as publicly writable in production.
 - Application records contain personal information and are stored locally in SQLite. Do not expose this demo database publicly without adding appropriate access controls, retention rules, and production-grade data protection.
+
+## Operations
+
+- `GET /api/health` — basic process liveness
+- `GET /api/ready` — database readiness check
+
+For deployment, set `PORT` to the hosting platform's port and `DATABASE_PATH` to a persistent writable SQLite file. Run `npm test` before release and retain the generated application database in persistent storage.
 
 Errors use:
 

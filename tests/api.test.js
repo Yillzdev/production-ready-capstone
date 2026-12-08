@@ -37,6 +37,19 @@ test("lists internships with secure headers", async () => {
   assert.ok(response.headers.get("ratelimit-policy"));
 });
 
+test("reports health and database readiness", async () => {
+  const healthResponse = await fetch(baseUrl + "/api/health");
+  const readyResponse = await fetch(baseUrl + "/api/ready");
+
+  assert.equal(healthResponse.status, 200);
+  assert.deepEqual(await healthResponse.json(), {
+    status: "ok",
+    service: "responsive-internship-board"
+  });
+  assert.equal(readyResponse.status, 200);
+  assert.equal((await readyResponse.json()).database, "ok");
+});
+
 test("serves the board and application form", async () => {
   const response = await fetch(baseUrl + "/");
   const html = await response.text();
@@ -79,6 +92,9 @@ test("stores valid applications without returning personal data", async () => {
     email: "alex@example.com",
     coverLetter: "I would love to contribute my frontend skills to your team."
   };
+  const openingCountBefore = db.prepare(
+    "SELECT openings FROM internships WHERE id = ?"
+  ).get(application.internshipId).openings;
   const response = await fetch(baseUrl + "/api/applications", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -95,6 +111,10 @@ test("stores valid applications without returning personal data", async () => {
   assert.equal(stored.applicant_name, application.name);
   assert.equal(stored.email, application.email);
   assert.equal(stored.cover_letter, application.coverLetter);
+  assert.equal(
+    db.prepare("SELECT openings FROM internships WHERE id = ?").get(application.internshipId).openings,
+    openingCountBefore - 1
+  );
 });
 
 test("rejects applications for unknown internships", async () => {
