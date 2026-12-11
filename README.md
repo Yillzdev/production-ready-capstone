@@ -14,8 +14,8 @@ and mobile, from filtering roles through submitting an application.
 - [x] Automated API integration tests
 - [x] Health and readiness endpoints
 - [x] Privacy-safe structured operational logging
-- [ ] Public deployment URL
-- [ ] Walkthrough video link
+- [x] Public deployment: https://production-ready-capstone.onrender.com
+- [x] Walkthrough video: [walkthrough.mp4](./walkthrough.mp4)
 
 This project contains a responsive internship board, an Express/SQLite API, and an application form.
 
