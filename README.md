@@ -1,5 +1,22 @@
 # Internship Board: Secure Application Integration
 
+# Production-Ready Capstone
+
+This project demonstrates the complete internship-board user journey across desktop
+and mobile, from filtering roles through submitting an application.
+
+## Submission checklist
+
+- [x] Responsive internship listing and application form
+- [x] API-backed filtering and validated application submission
+- [x] SQLite persistence and transactional opening reservation
+- [x] Security headers, JSON limits, and rate limiting
+- [x] Automated API integration tests
+- [x] Health and readiness endpoints
+- [x] Privacy-safe structured operational logging
+- [ ] Public deployment URL
+- [ ] Walkthrough video link
+
 This project contains a responsive internship board, an Express/SQLite API, and an application form.
 
 ## Run locally

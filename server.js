@@ -15,6 +15,22 @@ app.use((req, res, next) => {
   req.body ??= {};
   next();
 });
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  res.on("finish", () => {
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    if (req.path.startsWith("/api/")) {
+      console.log(JSON.stringify({
+        event: "api_request",
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Number(durationMs.toFixed(2))
+      }));
+    }
+  });
+  next();
+});
 
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/style.css", (req, res) => res.sendFile(path.join(__dirname, "style.css")));
@@ -231,6 +247,11 @@ app.post("/api/applications", rateLimit({
     throw error;
   }
 
+  console.log(JSON.stringify({
+    event: "application_submitted",
+    applicationId,
+    internshipId
+  }));
   res.status(201).json({ data: { id: applicationId } });
 });
 
